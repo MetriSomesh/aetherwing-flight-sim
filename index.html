@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AETHERWING — 3D Flight Simulator</title>
+  </head>
+  <body>
+    <canvas id="scene-canvas" tabindex="0" aria-label="Aetherwing 3D flight simulation canvas"></canvas>
+
+    <div id="fx-speed" class="fx-layer" aria-hidden="true"></div>
+    <div id="fx-cloud" class="fx-layer" aria-hidden="true"></div>
+
+    <!-- Landing overlay over live autopilot flight -->
+    <main id="title-overlay">
+      <section class="title-card" aria-label="Flight launcher">
+        <p class="brand-eyebrow">WebGL Flight Simulator &amp; Sky-Ring Racer</p>
+        <h1 class="brand-title">AETHERWING</h1>
+        <p class="brand-sub">
+          Soar across an endless procedural alpine archipelago with aerodynamic lift, thermal updrafts,
+          dynamic skies, and animated oceans. Built for both MacBook &amp; Windows.
+        </p>
+
+        <div class="mode-grid" role="group" aria-label="Select flight mode">
+          <button type="button" class="mode-btn selected" data-mode="free">
+            <strong>Free Flight</strong>
+            <span>Explore infinite islands, lighthouses, wind turbines &amp; thermals.</span>
+            <small>Sandbox</small>
+          </button>
+          <button type="button" class="mode-btn" data-mode="coastal">
+            <strong>Coastal Sprint</strong>
+            <span>Low-altitude ring rush over the turquoise bay and twin headlands.</span>
+            <small data-best="coastal">10 Gates</small>
+          </button>
+          <button type="button" class="mode-btn" data-mode="alpine">
+            <strong>Alpine Ridge Run</strong>
+            <span>Thread snowy peaks, dive canyons, and chain speed combos.</span>
+            <small data-best="alpine">12 Gates</small>
+          </button>
+          <button type="button" class="mode-btn" data-mode="spiral">
+            <strong>Sky Citadel Spiral</strong>
+            <span>Climb through the cloud deck then dive hard to the finish.</span>
+            <small data-best="spiral">12 Gates</small>
+          </button>
+        </div>
+
+        <div class="cta-row">
+          <button type="button" id="btn-launch" class="btn-primary">Launch Flight</button>
+          <button type="button" id="btn-open-settings-title" class="btn-secondary">Settings</button>
+        </div>
+
+        <div class="key-hints" id="platform-hints">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Pitch &amp; Bank</span>
+          <span><kbd>Q</kbd><kbd>E</kbd> Rudder</span>
+          <span><kbd>Shift</kbd> / <kbd>Space</kbd> Boost</span>
+          <span><kbd>B</kbd> Airbrake</span>
+          <span><kbd>C</kbd> Camera</span>
+          <span><kbd>R</kbd> Relaunch</span>
+          <span>Drag canvas to steer</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- In-flight HUD -->
+    <div id="hud-layer" class="hud-hidden" aria-live="off">
+      <header class="hud-top">
+        <div class="top-group">
+          <button type="button" id="btn-menu" class="chip-btn" title="Return to launcher">Menu</button>
+          <div class="hud-pill glass">
+            <span id="hud-heading">000° N</span>
+          </div>
+          <button type="button" id="btn-camera" class="chip-btn" title="Cycle camera (C)">Chase</button>
+          <button type="button" id="btn-autopilot" class="chip-btn" title="Toggle autopilot (G)">Auto</button>
+        </div>
+
+        <div class="top-group">
+          <button type="button" class="chip-btn weather-chip active" data-weather="golden" title="Golden Hour (1)">1 Golden</button>
+          <button type="button" class="chip-btn weather-chip" data-weather="noon" title="Alpine Noon (2)">2 Noon</button>
+          <button type="button" class="chip-btn weather-chip" data-weather="twilight" title="Aurora Dusk (3)">3 Aurora</button>
+          <button type="button" class="chip-btn weather-chip" data-weather="storm" title="Coastal Gale (4)">4 Gale</button>
+          <button type="button" id="btn-mute" class="chip-btn" title="Toggle audio">Audio</button>
+          <button type="button" id="btn-fullscreen" class="chip-btn" title="Toggle fullscreen">Full</button>
+          <button type="button" id="btn-settings" class="chip-btn" title="Settings &amp; Controls">Settings</button>
+        </div>
+      </header>
+
+      <div id="hud-race" class="glass" hidden>
+        <div class="race-stat">
+          <label>TIME</label>
+          <span id="race-time">00:00.00</span>
+        </div>
+        <div class="race-stat">
+          <label>GATE</label>
+          <span id="race-gate">1 / 10</span>
+        </div>
+        <div class="race-stat">
+          <label>NEXT</label>
+          <span id="race-dist">0 m</span>
+        </div>
+        <div class="race-stat">
+          <label>SCORE</label>
+          <span id="race-score">0</span>
+        </div>
+        <span id="race-split" hidden>2x COMBO</span>
+      </div>
+
+      <canvas id="hud-horizon" aria-hidden="true"></canvas>
+      <div id="hud-waypoint-arrow" hidden>0m</div>
+
+      <aside class="flight-panel left glass" aria-label="Speed and propulsion">
+        <span class="metric-label">AIRSPEED</span>
+        <div class="metric-big" id="hud-speed">144</div>
+        <span class="metric-sub" id="hud-speed-unit">KTS</span>
+        <div class="bars-row">
+          <div class="vbar-wrap">
+            <div class="vbar-track"><div id="hud-throttle-fill" class="vbar-fill"></div></div>
+            <span class="metric-label">THR</span>
+            <span class="metric-sub" id="hud-throttle-val">62%</span>
+          </div>
+          <div class="vbar-wrap">
+            <div class="vbar-track"><div id="hud-boost-fill" class="vbar-fill"></div></div>
+            <span class="metric-label">AB</span>
+            <span class="metric-sub" id="hud-boost-val">100%</span>
+          </div>
+        </div>
+      </aside>
+
+      <aside class="flight-panel right glass" aria-label="Altitude and forces">
+        <span class="metric-label">ALTITUDE (M)</span>
+        <div class="metric-big" id="hud-alt">82</div>
+        <span class="metric-sub">AGL <strong id="hud-agl">82</strong>m</span>
+        <span class="metric-label">VSI</span>
+        <span class="metric-sub" id="hud-vsi">+0.0 m/s</span>
+        <span class="metric-label">LOAD</span>
+        <span class="metric-sub" id="hud-gforce">1.0G</span>
+      </aside>
+
+      <div id="radar-wrap" class="glass" aria-hidden="true">
+        <canvas id="hud-radar"></canvas>
+      </div>
+
+      <div id="hud-alerts"></div>
+
+      <div class="hud-quick-hint glass">
+        <span><kbd>C</kbd> Cam</span>
+        <span><kbd>R</kbd> Reset</span>
+        <span><kbd>M</kbd> Mouse-Steer</span>
+        <span><kbd>H</kbd> HUD</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
+    </div>
+
+    <!-- Crash Banner -->
+    <div id="crash-overlay" class="center-banner glass" hidden>
+      <h2>Impact Detected</h2>
+      <p>Your airframe clipped terrain. Relaunch to get back in the air immediately.</p>
+      <div class="banner-actions">
+        <button type="button" id="btn-crash-relaunch" class="btn-primary">Relaunch (R)</button>
+        <button type="button" id="btn-crash-menu" class="btn-secondary">Menu</button>
+      </div>
+    </div>
+
+    <!-- Race Finish Banner -->
+    <div id="finish-overlay" class="center-banner glass" hidden>
+      <div id="finish-medal" class="medal-badge" data-medal="gold">GOLD</div>
+      <h2 id="finish-course">Coastal Sprint</h2>
+      <p style="font-family: var(--font-mono); font-size: 26px; color: #fff; margin: 8px 0;" id="finish-time">00:45.12</p>
+      <p id="finish-best">Best: 00:45.12</p>
+      <div class="banner-actions">
+        <button type="button" id="btn-race-retry" class="btn-primary">Fly Again</button>
+        <button type="button" id="btn-race-menu" class="btn-secondary">Menu</button>
+      </div>
+    </div>
+
+    <!-- Pause Banner -->
+    <div id="pause-overlay" class="center-banner glass" hidden>
+      <h2>Simulation Paused</h2>
+      <p>Press <kbd>P</kbd> or Resume to continue flying.</p>
+      <div class="banner-actions">
+        <button type="button" id="btn-resume" class="btn-primary">Resume</button>
+        <button type="button" id="btn-pause-menu" class="btn-secondary">Menu</button>
+      </div>
+    </div>
+
+    <!-- Native Modal Settings Dialog -->
+    <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+      <div class="dialog-inner">
+        <div class="dialog-header">
+          <h1 id="settings-title">Flight Settings &amp; Controls</h1>
+          <form method="dialog">
+            <button type="submit" class="btn-secondary" style="padding: 6px 12px;">Close</button>
+          </form>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-row">
+            <div>
+              <label>Flight Model</label>
+              <small>Arcade Assist auto-levels; Sim enables full aerobatic stall.</small>
+            </div>
+            <div class="seg-group" id="seg-assist">
+              <button type="button" data-val="arcade">Arcade</button>
+              <button type="button" data-val="sim">Sim</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <label>Graphics Profile</label>
+              <small>Auto selects Retina-safe Eco/Balanced on MacBook &amp; Ultra on GPUs.</small>
+            </div>
+            <div class="seg-group" id="seg-quality">
+              <button type="button" data-val="auto">Auto</button>
+              <button type="button" data-val="low">Eco</button>
+              <button type="button" data-val="medium">Med</button>
+              <button type="button" data-val="high">Ultra</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <label for="opt-tod">Time of Day</label>
+              <small>Scrub live sun arc from dawn through starry aurora dusk.</small>
+            </div>
+            <div class="slider-wrap">
+              <input id="opt-tod" type="range" min="0" max="24" step="0.1" value="16.15" />
+              <span class="slider-val" id="val-tod">16:09</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <label for="opt-sens">Control Sensitivity</label>
+              <small>Tweak pitch &amp; roll responsiveness for trackpad or keys.</small>
+            </div>
+            <div class="slider-wrap">
+              <input id="opt-sens" type="range" min="0.5" max="1.8" step="0.05" value="1.0" />
+              <span class="slider-val" id="val-sens">1.00x</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <label for="opt-vol">Master Volume</label>
+              <small>Synthesized turbine, slipstream wind &amp; ring chimes.</small>
+            </div>
+            <div class="slider-wrap">
+              <input id="opt-vol" type="range" min="0" max="1" step="0.05" value="0.65" />
+              <span class="slider-val" id="val-vol">65%</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <label for="opt-invert">Invert Pitch</label>
+            <input id="opt-invert" class="toggle-check" type="checkbox" />
+          </div>
+
+          <div class="setting-row">
+            <label for="opt-mouse">Pointer / Trackpad Hover Steer (<kbd>M</kbd>)</label>
+            <input id="opt-mouse" class="toggle-check" type="checkbox" />
+          </div>
+
+          <div class="setting-row">
+            <label for="opt-clouds">Volumetric Cloud Layers</label>
+            <input id="opt-clouds" class="toggle-check" type="checkbox" checked />
+          </div>
+
+          <div class="setting-row">
+            <label>Airspeed Units</label>
+            <div class="seg-group" id="seg-units">
+              <button type="button" data-val="knots">KTS</button>
+              <button type="button" data-val="kmh">KM/H</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-cheatsheet">
+          <span><kbd>W</kbd>/<kbd>S</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd> — Pitch</span>
+          <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> — Bank / Turn</span>
+          <span><kbd>Q</kbd>/<kbd>E</kbd> — Rudder Yaw</span>
+          <span><kbd>Shift</kbd> / <kbd>Space</kbd> — Afterburner</span>
+          <span><kbd>B</kbd> / <kbd>X</kbd> — Airbrake</span>
+          <span><kbd>Scroll</kbd> / <kbd>+</kbd><kbd>-</kbd> — Throttle</span>
+          <span><kbd>C</kbd> — Cycle Camera</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd> — Weather / Lighting</span>
+          <span><kbd>G</kbd> — Autopilot</span>
+          <span><kbd>R</kbd> — Instant Relaunch</span>
+          <span><kbd>H</kbd> — Toggle HUD</span>
+          <span><kbd>P</kbd> — Pause Simulation</span>
+        </div>
+
+        <p style="margin: 0; font-size: 11.5px; color: var(--text-dim);">
+          Gamepad ready (Xbox / DualSense / USB stick). Runs offline on macOS (Safari/Chrome) and Windows (Chrome/Edge/Firefox).
+        </p>
+      </div>
+    </dialog>
+
+    <div id="webgl-error" hidden>
+      <div class="title-card" style="max-width: 440px;">
+        <h2>WebGL Unavailable</h2>
+        <p style="color: var(--text-dim); font-size: 14px;">
+          Hardware acceleration or WebGL appears to be disabled in your browser. Please enable WebGL in browser settings and reload.
+        </p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

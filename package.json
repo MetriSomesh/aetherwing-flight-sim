@@ -1,0 +1,22 @@
+{
+  "name": "aetherwing-flight-sim",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "3D WebGL flight simulator and sky-ring racer with procedural terrain, aerodynamic physics, dynamic atmosphere, and cross-platform macOS/Windows support.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:sim": "node --experimental-strip-types src/tests/sanity.ts"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.175.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.2.0"
+  }
+}
